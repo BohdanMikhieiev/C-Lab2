@@ -1,13 +1,22 @@
 #include <windows.h>
 #include <string>
-#include <sstream>
+
+const int RECTANGLES_COUNT = 4;
+
+HBRUSH g_rectanglesColors[RECTANGLES_COUNT];
 
 LRESULT CALLBACK WindowProcedure(HWND, UINT, WPARAM, LPARAM);
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
     SetProcessDPIAware();
+
+    g_rectanglesColors[0] = CreateSolidBrush(RGB(255, 100, 100));
+    g_rectanglesColors[1] = CreateSolidBrush(RGB(100, 255, 100));
+    g_rectanglesColors[2] = CreateSolidBrush(RGB(100, 100, 255));
+    g_rectanglesColors[3] = CreateSolidBrush(RGB(255, 255, 100));
+
     WNDCLASSW wc = {};
-    wc.style =  CS_HREDRAW | CS_VREDRAW;
+    wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = WindowProcedure;
     wc.hInstance = hInstance;
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
@@ -19,13 +28,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
         return -1;
 
     HWND hwnd = CreateWindowW(
-        wc.lpszClassName,
-        L"Bohdan And Sasha",
-        WS_OVERLAPPEDWINDOW | WS_HSCROLL,
-        CW_USEDEFAULT, CW_USEDEFAULT,
-        CW_USEDEFAULT, CW_USEDEFAULT,
-        nullptr, nullptr, hInstance, nullptr
-        );
+            wc.lpszClassName,
+            L"Bohdan And Sasha",
+            WS_OVERLAPPEDWINDOW | WS_HSCROLL,
+            CW_USEDEFAULT, CW_USEDEFAULT,
+            CW_USEDEFAULT, CW_USEDEFAULT,
+            nullptr, nullptr, hInstance, nullptr
+    );
 
     ShowWindow(hwnd, nCmdShow);
     UpdateWindow(hwnd);
@@ -34,6 +43,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
     while (GetMessage(&msg, nullptr, 0, 0)) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
+    }
+
+    for (int i = 0; i < RECTANGLES_COUNT; i++) {
+        DeleteObject(g_rectanglesColors[i]);
     }
 
     return 0;
@@ -48,35 +61,40 @@ LRESULT CALLBACK WindowProcedure(HWND hwindow, UINT message, WPARAM wParam, LPAR
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwindow, &ps);
 
-            int screenWidth = GetSystemMetrics(SM_CXSCREEN);
-            int screenHeight = GetSystemMetrics(SM_CYSCREEN);
+            RECT clientRect;
+            GetClientRect(hwindow, &clientRect);
 
-            int scrollWidth = 0, scrollHeight = 0;
-            SCROLLINFO si = {};
-            si.cbSize = sizeof(si);
-            si.fMask = SIF_ALL;
-            if (GetScrollInfo(hwindow, SB_HORZ, &si)) {
-                scrollWidth = si.nMax - si.nMin;
-                scrollHeight = GetSystemMetrics(SM_CYHSCROLL);
-            }
+            int width = clientRect.right - clientRect.left;
+            int height = clientRect.bottom - clientRect.top;
 
-            std::wstringstream info;
-            info << L"Screen: " << screenWidth << L"x" << screenHeight << L" | ";
-            info << L"Scroll (H): " << scrollWidth << L"x" << scrollHeight << L" | ";
-            info << L"Window: " << windowWidth << L"x" << windowHeight;
-
-            std::wstring text = info.str();
-
-            SIZE textSize;
-            GetTextExtentPoint32W(hdc, text.c_str(), static_cast<int>(text.size()), &textSize);
+            int halfWidth = width / 2;
+            int halfHeight = height / 2;
 
             RECT rect;
-            GetClientRect(hwindow, &rect);
-            int clientWidth = rect.right - rect.left;
-            int x = (clientWidth - textSize.cx) / 2;
-            int y = 10;
 
-            TextOutW(hdc, x, y, text.c_str(), static_cast<int>(text.size()));
+            rect.left = 0;
+            rect.top = 0;
+            rect.right = halfWidth;
+            rect.bottom = halfHeight;
+            FillRect(hdc, &rect, g_rectanglesColors[0]);
+
+            rect.left = halfWidth;
+            rect.top = 0;
+            rect.right = width;
+            rect.bottom = halfHeight;
+            FillRect(hdc, &rect, g_rectanglesColors[1]);
+
+            rect.left = 0;
+            rect.top = halfHeight;
+            rect.right = halfWidth;
+            rect.bottom = height;
+            FillRect(hdc, &rect, g_rectanglesColors[2]);
+
+            rect.left = halfWidth;
+            rect.top = halfHeight;
+            rect.right = width;
+            rect.bottom = height;
+            FillRect(hdc, &rect, g_rectanglesColors[3]);
 
             EndPaint(hwindow, &ps);
             return 0;

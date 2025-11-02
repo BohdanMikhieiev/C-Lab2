@@ -1,6 +1,7 @@
-cmake_minimum_required(VERSION 3.30)
+cmake_minimum_required(VERSION 3.29.6)
 project(Lab2)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(Lab2 main.cpp)
+add_executable(Lab2 main.cpp
+)
